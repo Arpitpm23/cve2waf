@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="CVE2WAF turns a CVE into a tested ModSecurity v2.x rule using public evidence and an optional authorised live probe.">
+  <meta name="color-scheme" content="dark">
+  <title>CVE2WAF — CVE to tested ModSecurity rule</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="CVE2WAF home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2.8 27 7v8.2c0 7-4.6 12.3-11 14-6.4-1.7-11-7-11-14V7l11-4.2Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="m11 15.6 3.4 3.4L21.6 11.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>CVE2WAF</strong>
+        <small>Evidence-first ModSecurity rule builder</small>
+      </span>
+    </a>
+    <div class="top-meta">
+      <span class="pill" id="version-pill">v0.1.0</span>
+      <span class="pill pill-ok"><span class="dot"></span> Keys are never stored</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ------------------------------------------------------------------ -->
+    <!-- Input column                                                        -->
+    <!-- ------------------------------------------------------------------ -->
+    <section class="column column-left" aria-label="Analysis inputs">
+      <form id="run-form" class="card form-card" novalidate autocomplete="off">
+        <div class="card-heading">
+          <div>
+            <h2>New analysis</h2>
+            <p>Evidence → PoC → live check → rule → false-positive test.</p>
+          </div>
+          <span class="step-badge">01</span>
+        </div>
+
+        <div class="field-group">
+          <div class="group-title"><span>Target</span><span class="group-rule"></span></div>
+
+          <div class="field">
+            <label for="cve">CVE identifier <span class="req">*</span></label>
+            <input id="cve" name="cve" type="text" placeholder="CVE-2024-3400" maxlength="30"
+                   spellcheck="false" autocapitalize="characters" required>
+            <div class="example-chips" aria-label="Example CVEs">
+              <button type="button" class="chip" data-cve="CVE-2021-44228">Log4Shell</button>
+              <button type="button" class="chip" data-cve="CVE-2024-3400">PAN-OS</button>
+              <button type="button" class="chip" data-cve="CVE-2017-5638">Struts2</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="test-site">Test site <span class="optional">optional</span></label>
+            <input id="test-site" name="test_site" type="url" placeholder="https://staging.example.com"
+                   maxlength="500" spellcheck="false" inputmode="url">
+            <p class="hint">The base URL of a system you own. If supplied, the tool sends one benign
+              baseline request and one harmless canary exploit request to check for existing coverage.</p>
+          </div>
+
+          <div class="auth-box" id="auth-box">
+            <label class="checkline" for="authorized">
+              <input type="checkbox" id="authorized" name="authorized">
+              <span>I own this system or have written permission to test it. The probe uses harmless
+                markers and never attempts destructive effects.</span>
+            </label>
+            <span class="auth-warning" id="auth-warning" hidden>Confirmation is required for a live probe.</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="group-title"><span>Model</span><span class="group-rule"></span></div>
+
+          <div class="field">
+            <label for="provider">Provider</label>
+            <select id="provider" name="provider"></select>
+            <p class="hint" id="provider-note"></p>
+          </div>
+
+          <div class="field">
+            <label for="model">Model ID <span class="req">*</span></label>
+            <input id="model" name="model" type="text" list="model-list" placeholder="openai/gpt-4o-mini"
+                   maxlength="200" spellcheck="false" required>
+            <datalist id="model-list"></datalist>
+            <p class="hint" id="model-hint">The exact model identifier used by the selected provider.</p>
+          </div>
+
+          <div class="field">
+            <label for="api-key">API key <span class="optional" id="key-requirement">required for hosted providers</span></label>
+            <div class="secret-wrap">
+              <input id="api-key" name="api_key" type="password" placeholder="sk-…" spellcheck="false"
+                     autocomplete="off" maxlength="400">
+              <button type="button" class="secret-toggle" id="toggle-key" aria-label="Show API key">Show</button>
+            </div>
+            <p class="hint" id="key-hint">Sent only to the provider you select. It is kept in memory for
+              this run and never written to disk.</p>
+          </div>
+
+          <div class="field" id="base-url-field" hidden>
+            <label for="base-url">Base URL <span class="req" id="base-url-req">*</span></label>
+            <input id="base-url" name="base_url" type="url" placeholder="https://api.example.com/v1"
+                   maxlength="500" spellcheck="false">
+            <p class="hint">OpenAI-compatible endpoints must expose <code>/chat/completions</code>.</p>
+          </div>
+
+          <details class="advanced" id="model-advanced">
+            <summary>Model settings &amp; base URL override</summary>
+            <div class="advanced-body">
+              <label class="checkline compact" for="override-base" id="override-row">
+                <input type="checkbox" id="override-base">
+                <span>Override the provider base URL</span>
+              </label>
+              <div class="field" id="override-base-field" hidden>
+                <label for="override-base-url">Custom base URL</label>
+                <input id="override-base-url" type="url" placeholder="https://gateway.example.com/v1"
+                       maxlength="500" spellcheck="false">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="temperature">Temperature</label>
+                  <input id="temperature" type="number" min="0" max="2" step="0.1" value="0.1">
+                </div>
+                <div class="field">
+                  <label for="max-tokens">Max output tokens</label>
+                  <input id="max-tokens" type="number" min="256" max="32768" step="256" value="4096">
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="connection-row">
+            <button type="button" class="btn btn-subtle" id="test-connection">
+              <span class="btn-label">Test model connection</span>
+            </button>
+            <span class="connection-status" id="connection-status" role="status"></span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="group-title"><span>Sources &amp; rule options</span><span class="group-rule"></span></div>
+          <details class="advanced">
+            <summary>GitHub token, rule id and probe thresholds</summary>
+            <div class="advanced-body">
+              <div class="field">
+                <label for="github-token">GitHub token <span class="optional">optional, improves PoC search</span></label>
+                <div class="secret-wrap">
+                  <input id="github-token" type="password" placeholder="ghp_…" spellcheck="false"
+                         autocomplete="off" maxlength="400">
+                  <button type="button" class="secret-toggle" id="toggle-github" aria-label="Show GitHub token">Show</button>
+                </div>
+                <p class="hint">Used for code search and higher API limits. Read-only public access is enough.</p>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="rule-id">Custom rule id <span class="optional">auto if blank</span></label>
+                  <input id="rule-id" type="number" min="79300" max="79999" step="1" placeholder="79300">
+                </div>
+                <div class="field">
+                  <label for="probe-timeout">Probe timeout (s)</label>
+                  <input id="probe-timeout" type="number" min="3" max="120" step="1" value="20">
+                </div>
+              </div>
+              <div class="field">
+                <label for="blocked-status">Blocked status codes</label>
+                <input id="blocked-status" type="text" value="402,403,406,503" spellcheck="false">
+                <p class="hint">A response with one of these codes counts as blocked during the live probe.</p>
+              </div>
+              <div class="field">
+                <label for="blocked-markers">Blocked body/header markers</label>
+                <input id="blocked-markers" type="text" value="blocked,open rusty,access denied,request rejected" spellcheck="false">
+                <p class="hint">Comma-separated, case-insensitive. Keep these narrow to avoid false coverage verdicts.</p>
+              </div>
+              <p class="hint">Generated rules use the custom band <code>79300–79999</code> and are forced to
+                <code>deny,status:406</code>, matching the project's convention.</p>
+            </div>
+          </details>
+        </div>
+
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-start" id="start-btn">
+          <span class="btn-label">Start analysis</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <p class="privacy-note">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 1.5 13 3.4v3.9c0 3.2-2.1 5.7-5 6.6-2.9-.9-5-3.4-5-6.6V3.4L8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          Use a scoped, disposable API key. Nothing is persisted except the run artifacts.
+        </p>
+      </form>
+
+      <section class="card recent-card" aria-label="Recent runs">
+        <div class="card-heading compact-heading">
+          <h2>Recent runs</h2>
+          <button type="button" class="text-btn" id="refresh-runs">Refresh</button>
+        </div>
+        <div id="recent-runs" class="recent-list">
+          <p class="muted small">Loading…</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ------------------------------------------------------------------ -->
+    <!-- Output column                                                       -->
+    <!-- ------------------------------------------------------------------ -->
+    <section class="column column-right" aria-label="Analysis output" aria-live="polite">
+      <div id="idle-view">
+        <div class="card hero">
+          <span class="eyebrow">Evidence → proof → coverage → rule</span>
+          <h1>From CVE to a rule you can <em>defend</em>.</h1>
+          <p class="hero-copy">
+            CVE2WAF gathers public exploit evidence, builds a harmless proof request, checks whether
+            your site is already covered, and only then writes a ModSecurity v2.x rule — with an
+            automated false-positive self-test before it reaches your rule file.
+          </p>
+          <div class="flow" aria-hidden="true">
+            <span>CVE</span><i>→</i><span>Evidence</span><i>→</i><span>PoC</span><i>→</i>
+            <span>Probe</span><i>→</i><span>Gate</span><i>→</i><span>Rule</span><i>→</i><span>Test</span>
+          </div>
+        </div>
+
+        <div class="principle-grid">
+          <article class="card principle">
+            <span class="principle-icon">01</span>
+            <h3>Coverage first</h3>
+            <p>A live probe that is blocked ends the run with <strong>coverage exists</strong>. No
+              redundant rule, no rule-id churn.</p>
+          </article>
+          <article class="card principle">
+            <span class="principle-icon">02</span>
+            <h3>Refuses bad rules</h3>
+            <p>Logic bugs such as IDOR look identical to normal traffic. The mitigability gate stops
+              signature rules that would break real users.</p>
+          </article>
+          <article class="card principle">
+            <span class="principle-icon">03</span>
+            <h3>Proves the regex</h3>
+            <p>Attack samples must match; benign samples must not. Failed self-tests are repaired or
+              shown as review-required, never silently shipped.</p>
+          </article>
+        </div>
+
+        <div class="card scope-note">
+          <h3>What the live probe does — and does not do</h3>
+          <p>It sends a single benign baseline and a single non-destructive canary request that
+            reproduces the exploit's request shape. It does not run reverse shells, exfiltrate data,
+            write files, brute-force credentials, or attempt takeover. Only point it at systems you
+            are authorised to test.</p>
+        </div>
+      </div>
+
+      <div id="run-view" hidden>
+        <div class="card run-head">
+          <div class="run-head-top">
+            <div>
+              <div class="run-eyebrow">Analysis run</div>
+              <div class="run-title-row">
+                <h1 id="run-cve">CVE</h1>
+                <span class="run-state state-queued" id="run-state">Queued</span>
+              </div>
+              <div class="run-id" id="run-id"></div>
+            </div>
+            <button type="button" class="btn btn-danger-subtle" id="cancel-btn">Cancel run</button>
+          </div>
+          <div class="progress-track" id="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <ol class="stage-list" id="stage-list"></ol>
+        </div>
+
+        <div id="outcome"></div>
+        <div id="result-sections"></div>
+
+        <div class="card log-card">
+          <div class="log-head">
+            <div class="log-title"><span class="live-dot" aria-hidden="true"></span> Live log</div>
+            <button type="button" class="text-btn" id="clear-log">Clear</button>
+          </div>
+          <div class="log" id="log" role="log" aria-label="Run log"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>CVE2WAF <span class="muted">· v0.1.0 · ModSecurity v2.x</span></span>
+    <span class="muted">No proprietary rulesets. No telemetry. Your keys stay in this process.</span>
+  </footer>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

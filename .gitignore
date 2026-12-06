@@ -1,0 +1,23 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+
+# Run artifacts can contain exploit payloads, internal hostnames and tokens.
+runs/*
+!runs/.gitkeep
+
+# Local editors
+.idea/
+.vscode/

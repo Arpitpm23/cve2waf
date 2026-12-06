@@ -1,0 +1,22 @@
+services:
+  cve2waf:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      CVE2WAF_RUNS_DIR: /data/runs
+      # Keep private targets enabled for local labs. Set 0 for a public deployment.
+      CVE2WAF_ALLOW_PRIVATE_TARGETS: "1"
+      CVE2WAF_MAX_CONCURRENT_RUNS: "3"
+      # Optional server-side provider keys. Prefer entering keys in the UI.
+      # OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      # OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      # ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      # A named volume avoids host UID/permission problems with the non-root container.
+      - cve2waf-runs:/data/runs
+    restart: unless-stopped
+
+volumes:
+  cve2waf-runs:

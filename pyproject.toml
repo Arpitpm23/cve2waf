@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cve2waf"
+version = "0.1.0"
+description = "Turn a CVE into a tested ModSecurity v2.x rule using public evidence and an authorised live probe."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "CVE2WAF contributors" }]
+keywords = ["cve", "modsecurity", "waf", "security", "poc", "fastapi"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Framework :: FastAPI",
+  "Intended Audience :: Information Technology",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+  "Topic :: Security",
+]
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "pydantic>=2.7,<3",
+  "requests>=2.31,<3",
+  "beautifulsoup4>=4.12,<5",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8,<10",
+  "httpx>=0.27,<1",
+]
+
+[project.scripts]
+cve2waf = "cve2waf.__main__:main"
+
+# Uncomment and set these when the repository URL is known.
+# [project.urls]
+# Homepage = "https://github.com/<owner>/cve2waf"
+# Issues = "https://github.com/<owner>/cve2waf/issues"
+# Security = "https://github.com/<owner>/cve2waf/security/advisories/new"
+
+[tool.setuptools.packages.find]
+include = ["cve2waf*"]
+
+[tool.setuptools.package-data]
+cve2waf = ["web/*", "reference/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

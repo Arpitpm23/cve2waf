@@ -1,0 +1,2 @@
+# Placeholder so the runs directory exists in a fresh clone.
+# Artifacts under runs/ are ignored by git.
