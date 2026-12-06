@@ -4,6 +4,17 @@ Render's free web-service plan can host CVE2WAF as a real Docker web app: the UI
 stream, evidence collection and live probe all work. It is suitable for a demo or a small
 invite-only deployment, not for production.
 
+## One shared instance, not one per user
+
+Render free runs **one instance shared by every visitor**. It cold-starts on the first request
+after 15 minutes of inactivity, but it does not create an isolated instance per user or per run.
+`CVE2WAF_MAX_CONCURRENT_RUNS=1` serialises analyses, and provider keys are held only for the
+lifetime of their job, but all jobs share the same process and 512 MB of memory.
+
+If you need per-user isolation, run one service per user/team, self-host the container, or use a
+platform that supports isolated jobs. The free Render plan is a shared demo, not a multi-tenant
+sandbox.
+
 ## What the free plan gives you
 
 | Resource | Free plan |
