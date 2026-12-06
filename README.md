@@ -1,5 +1,9 @@
 # CVE2WAF
 
+[![CI](https://github.com/Arpitpm23/cve2waf/actions/workflows/ci.yml/badge.svg)](https://github.com/Arpitpm23/cve2waf/actions/workflows/ci.yml)
+[![GitHub release](https://img.shields.io/github/v/release/Arpitpm23/cve2waf)](https://github.com/Arpitpm23/cve2waf/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **Turn a CVE into a tested ModSecurity v2.x rule — or get a documented reason why no safe rule exists.**
 
 CVE2WAF is a self-hosted web tool for WAF engineers. Give it a CVE, a model provider, and

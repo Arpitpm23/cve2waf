@@ -42,11 +42,12 @@ dev = [
 [project.scripts]
 cve2waf = "cve2waf.__main__:main"
 
-# Uncomment and set these when the repository URL is known.
-# [project.urls]
-# Homepage = "https://github.com/<owner>/cve2waf"
-# Issues = "https://github.com/<owner>/cve2waf/issues"
-# Security = "https://github.com/<owner>/cve2waf/security/advisories/new"
+[project.urls]
+Homepage = "https://github.com/Arpitpm23/cve2waf"
+Repository = "https://github.com/Arpitpm23/cve2waf"
+Issues = "https://github.com/Arpitpm23/cve2waf/issues"
+Changelog = "https://github.com/Arpitpm23/cve2waf/blob/main/CHANGELOG.md"
+Security = "https://github.com/Arpitpm23/cve2waf/security/advisories/new"
 
 [tool.setuptools.packages.find]
 include = ["cve2waf*"]
