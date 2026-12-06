@@ -121,6 +121,26 @@ docker compose cp cve2waf:/data/runs ./runs
 The container runs as a non-root user (UID 10001). If you replace the named volume with a bind
 mount, make sure the host directory is writable by that UID.
 
+### Deploy on Render (free demo)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Arpitpm23/cve2waf)
+
+Render's free web-service plan can run the Docker image as a real public URL, including the UI,
+API, SSE stream and live probe. It has 0.1 CPU / 512 MB RAM, spins down after 15 idle minutes,
+and has an ephemeral filesystem — download run artifacts before a restart.
+
+1. Sign in to [Render](https://dashboard.render.com) and choose **New → Blueprint**.
+2. Connect the `Arpitpm23/cve2waf` repository and apply the included [`render.yaml`](render.yaml).
+3. Set the Basic auth password when prompted, then open the generated `onrender.com` URL.
+
+The Blueprint disables private targets, server-side keys and extra concurrency by default. See
+[docs/deploy-render.md](docs/deploy-render.md) for the manual setup, free-tier limits and the
+production hardening checklist.
+
+> A public probe endpoint can be abused. Keep the Basic auth gate or put Cloudflare Access /
+> an authenticating proxy in front. Share it only with people who will test systems they are
+> authorised to test.
+
 ---
 
 ## Using the tool
@@ -202,6 +222,8 @@ All settings are optional. See [.env.example](.env.example).
 | `CVE2WAF_MAX_JOBS` | `100` | In-memory job cap (oldest finished jobs are pruned) |
 | `CVE2WAF_MAX_CONCURRENT_RUNS` | `3` | Concurrent pipeline limit |
 | `CVE2WAF_DEFAULT_RULE_ID` | `79300` | First id in the custom band |
+| `CVE2WAF_BASIC_AUTH_USER` | empty | Optional HTTP Basic auth username |
+| `CVE2WAF_BASIC_AUTH_PASSWORD` | empty | Optional HTTP Basic auth password |
 | `CVE2WAF_PUBLIC_URL` | empty | Optional OpenRouter `HTTP-Referer` attribution |
 | `NVD_API_KEY` | empty | Optional NVD rate-limit key |
 
@@ -274,9 +296,11 @@ This test is a fast, deterministic sanity check. It is **not** a substitute for 
   `169.254.0.0/16` range are always rejected. DNS is resolved for validation; a determined
   attacker with control of DNS could still rebind between validation and request, so run this
   behind an egress policy if that matters to you.
-- **No built-in authentication.** The app is designed for localhost or a trusted internal
-  network. If you expose it, put it behind an authenticating reverse proxy, TLS, and network
-  policy. `docker compose` publishes port 8000 — do not expose it directly to the internet.
+- **Optional Basic auth, no user accounts.** Set `CVE2WAF_BASIC_AUTH_USER` and
+  `CVE2WAF_BASIC_AUTH_PASSWORD` for a shared deployment. This is a single shared credential,
+  not SSO or multi-tenancy. For anything public, put Cloudflare Access or an authenticating
+  reverse proxy in front as well. `docker compose` publishes port 8000 — do not expose it
+  directly to the internet without a gate.
 - **Untrusted evidence.** GitHub, exploit pages and Nuclei templates are attacker-controlled
   input. They are summarised by an LLM and can contain prompt-injection attempts. The pipeline
   constrains the output format and self-tests the rule, but a human must review the result.
@@ -340,7 +364,8 @@ Contributions are welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 - This tool does not compare against a CRS or vendor ruleset, and intentionally contains no
   proprietary rule content.
 - Response bodies are truncated for safety and context limits; some evidence may be missed.
-- There is no built-in user authentication, audit trail, or multi-tenant isolation.
+- Access control is a single shared HTTP Basic auth credential; there are no user accounts,
+  audit trail or multi-tenant isolation.
 
 ---
 

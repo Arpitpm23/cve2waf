@@ -163,7 +163,8 @@ runs/
 ## Security boundaries
 
 1. **Browser → API**: same-origin only; CSP disallows inline scripts and external assets; no
-   cookies or ambient credentials. The API has no auth, so the deployment must provide it.
+   cookies or ambient credentials. Optional HTTP Basic auth can gate every route except
+   `/api/health`; for a public deployment also use an authenticating proxy or SSO.
 2. **API → outbound**: target validation for test sites and explicit custom model base URLs;
    link-local/metadata always blocked; private ranges configurable.
 3. **API → model**: keys in memory, per-request selection, retries, error redaction.

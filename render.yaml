@@ -1,0 +1,41 @@
+# Render Blueprint: free demo deployment.
+#
+# The free plan is intentionally conservative: one instance, one concurrent run, no server-side
+# provider keys, and HTTP Basic auth. For a real deployment use a paid instance with a disk and
+# an authenticating proxy or Cloudflare Access in front of it.
+services:
+  - type: web
+    name: cve2waf
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    maxShutdownDelaySeconds: 30
+    envVars:
+      # Free instances have an ephemeral filesystem. Completed runs are lost on restart.
+      - key: CVE2WAF_RUNS_DIR
+        value: /tmp/cve2waf-runs
+      # Public deployment: never allow loopback/private/link-local targets.
+      - key: CVE2WAF_ALLOW_PRIVATE_TARGETS
+        value: "0"
+      # Users must bring their own provider key; no shared key can be drained.
+      - key: CVE2WAF_ALLOW_SERVER_KEYS
+        value: "0"
+      - key: CVE2WAF_MAX_CONCURRENT_RUNS
+        value: "1"
+      - key: CVE2WAF_MAX_JOBS
+        value: "25"
+      - key: CVE2WAF_MAX_EVIDENCE_ITEMS
+        value: "16"
+      - key: CVE2WAF_PROBE_TIMEOUT
+        value: "20"
+      - key: CVE2WAF_LLM_TIMEOUT
+        value: "120"
+      # Shared access gate. Render prompts for the password during Blueprint setup.
+      # Set both values, or remove both to make the demo public.
+      - key: CVE2WAF_BASIC_AUTH_USER
+        value: cve2waf
+      - key: CVE2WAF_BASIC_AUTH_PASSWORD
+        sync: false

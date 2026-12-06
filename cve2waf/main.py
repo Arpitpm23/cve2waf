@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import base64
 import re
+import secrets
 import time
 from contextlib import asynccontextmanager
 from typing import AsyncIterator
@@ -49,13 +51,35 @@ app = FastAPI(
 
 
 # --------------------------------------------------------------------------- #
-# Security headers + friendly validation errors
+# Security headers, optional HTTP Basic auth + friendly validation errors
 # --------------------------------------------------------------------------- #
 
 
-@app.middleware("http")
-async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+def _basic_auth_ok(request: Request) -> bool:
+    """Return True when Basic auth is disabled or the supplied credentials match."""
+    user = settings.basic_auth_user
+    password = settings.basic_auth_password
+    if not user and not password:
+        return True
+    if not user or not password:
+        # Misconfigured: fail closed rather than exposing an unauthenticated instance.
+        return False
+    header = request.headers.get("authorization", "")
+    if not header.lower().startswith("basic "):
+        return False
+    try:
+        decoded = base64.b64decode(header[6:].strip(), validate=True).decode("utf-8")
+    except (ValueError, UnicodeDecodeError):
+        return False
+    supplied_user, separator, supplied_password = decoded.partition(":")
+    if not separator:
+        return False
+    return secrets.compare_digest(supplied_user, user) and secrets.compare_digest(
+        supplied_password, password
+    )
+
+
+def _apply_security_headers(response: Response, request: Request) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("X-Frame-Options", "DENY")
@@ -67,6 +91,21 @@ async def security_headers(request: Request, call_next):
             "base-uri 'none'; form-action 'self'",
         )
     return response
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    # Render and other platforms probe this endpoint without credentials.
+    if request.url.path != "/api/health" and not _basic_auth_ok(request):
+        response = Response(
+            status_code=401,
+            content="Authentication required.",
+            media_type="text/plain",
+            headers={"WWW-Authenticate": 'Basic realm="CVE2WAF", charset="UTF-8"'},
+        )
+        return _apply_security_headers(response, request)
+    response = await call_next(request)
+    return _apply_security_headers(response, request)
 
 
 @app.exception_handler(RequestValidationError)

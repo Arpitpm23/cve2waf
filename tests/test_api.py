@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import base64
+from dataclasses import replace
+
 from fastapi.testclient import TestClient
 
+from cve2waf import main
 from cve2waf.main import app
 
 client = TestClient(app)
@@ -84,3 +88,38 @@ def test_unknown_run_and_disallowed_artifact_return_404_and_400():
     assert client.get("/api/runs/does-not-exist").status_code == 404
     assert client.get("/api/runs/some-run/files/private.key").status_code == 400
     assert client.get("/api/runs/some-run/files/report.md").status_code == 404
+
+
+def _basic(user: str, password: str) -> dict[str, str]:
+    token = base64.b64encode(f"{user}:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
+def test_optional_basic_auth_protects_the_ui_and_api_but_not_health(monkeypatch):
+    protected = replace(
+        main.settings, basic_auth_user="demo", basic_auth_password="correct horse"
+    )
+    monkeypatch.setattr(main, "settings", protected)
+
+    assert client.get("/api/health").status_code == 200
+
+    unauthorised = client.get("/")
+    assert unauthorised.status_code == 401
+    assert unauthorised.headers["WWW-Authenticate"].startswith("Basic ")
+    assert unauthorised.headers["X-Frame-Options"] == "DENY"
+
+    assert client.get("/api/providers").status_code == 401
+    assert client.get("/", headers=_basic("demo", "wrong")).status_code == 401
+    assert client.get("/", headers={"Authorization": "Basic not-base64"}).status_code == 401
+
+    assert client.get("/", headers=_basic("demo", "correct horse")).status_code == 200
+    providers = client.get("/api/providers", headers=_basic("demo", "correct horse"))
+    assert providers.status_code == 200
+
+
+def test_partial_basic_auth_configuration_fails_closed(monkeypatch):
+    monkeypatch.setattr(
+        main, "settings", replace(main.settings, basic_auth_user="demo", basic_auth_password="")
+    )
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/providers").status_code == 401

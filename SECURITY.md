@@ -32,10 +32,15 @@ the security of third-party CVEs analysed by the tool or the configuration of yo
 ## Deployment model and threat model
 
 CVE2WAF is designed as a **single-user, self-hosted engineering tool**. It is not a
-multi-tenant service and it has **no built-in authentication or authorisation layer**.
+multi-tenant service. It has an optional **HTTP Basic auth gate** for a shared deployment, but
+no user accounts, roles or per-user isolation.
 
-Running it on `127.0.0.1`, or behind an authenticating reverse proxy on a trusted network, is
-the supported deployment model. Publishing port 8000 directly to the internet is not.
+Running it on `127.0.0.1`, behind an authenticating reverse proxy, or on a platform deployment
+with Basic auth and private targets disabled is the supported model. Publishing port 8000
+directly to the internet without any gate is not.
+
+Basic auth is a shared credential, not a substitute for SSO. For a public instance, prefer
+Cloudflare Access or an authenticating proxy in addition to the built-in gate.
 
 Relevant assets:
 
@@ -88,6 +93,15 @@ Residual risk: DNS is resolved during validation and again by the HTTP client. A
 controls DNS can rebind between the two. If this matters, enforce egress policy at the network
 layer and do not allow private targets.
 
+### Access control
+
+- Set `CVE2WAF_BASIC_AUTH_USER` and `CVE2WAF_BASIC_AUTH_PASSWORD` to require a shared
+  credential on every route except `/api/health`.
+- If only one of the two values is set, the app fails closed (all protected routes return 401).
+- The health endpoint stays public so platform health checks work.
+- Basic auth protects the UI, API, SSE stream and artifact downloads. It does not provide
+  per-user accounts, audit logging or rate limiting; add those at the proxy for a public site.
+
 ### Live probe authorisation
 
 - A non-empty test site requires `authorized: true` in the API model and the corresponding
@@ -124,8 +138,9 @@ trusted code without human review.
 ## Hardening checklist for operators
 
 - [ ] Bind to `127.0.0.1` or a private interface; never expose the container port publicly.
-- [ ] Put an authenticating reverse proxy and TLS in front of any shared deployment.
+- [ ] Set both Basic auth variables, or put an authenticating reverse proxy and TLS in front.
 - [ ] Set `CVE2WAF_ALLOW_PRIVATE_TARGETS=0` on internet-facing instances.
+- [ ] Keep `CVE2WAF_ALLOW_SERVER_KEYS=0` on a public instance; require per-user keys.
 - [ ] Restrict outbound egress to the model provider, GitHub, NVD, Exploit-DB and the
       authorised test sites.
 - [ ] Use scoped, disposable provider keys with hard spending limits.

@@ -3,6 +3,15 @@
 All notable changes to CVE2WAF are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use semantic versioning.
 
+## [0.1.1] — 2026-12-06
+
+### Added
+
+- Render Blueprint and free-tier deployment guide, including `$PORT` support in the Docker
+  image and health check.
+- Optional HTTP Basic auth (`CVE2WAF_BASIC_AUTH_USER` / `CVE2WAF_BASIC_AUTH_PASSWORD`) for a
+  shared or public deployment. `/api/health` remains public for platform health checks.
+
 ## [0.1.0] — 2026-12-06
 
 Initial public release.

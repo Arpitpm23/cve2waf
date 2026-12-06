@@ -26,7 +26,7 @@ def _env_int(name: str, default: int) -> int:
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "CVE2WAF"
-    version: str = "0.1.0"
+    version: str = "0.1.1"
     # Relative paths resolve against the process working directory, which matches the
     # documented `./runs` layout for both a source checkout and an installed console script.
     runs_dir: Path = field(
@@ -49,6 +49,15 @@ class Settings:
     # Server-side fallback credentials. Prefer leaving these unset and entering keys in the UI.
     allow_server_keys: bool = field(
         default_factory=lambda: _env_bool("CVE2WAF_ALLOW_SERVER_KEYS", True)
+    )
+
+    # Optional HTTP Basic auth for a shared or internet-facing deployment. Set both values
+    # or neither; setting only one fails closed. Render's health check remains public.
+    basic_auth_user: str = field(
+        default_factory=lambda: os.getenv("CVE2WAF_BASIC_AUTH_USER", "").strip()
+    )
+    basic_auth_password: str = field(
+        default_factory=lambda: os.getenv("CVE2WAF_BASIC_AUTH_PASSWORD", "")
     )
 
     request_timeout: int = field(
