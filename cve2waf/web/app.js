@@ -30,6 +30,7 @@ const state = {
   terminal: false,
   source: null,
   sseErrors: 0,
+  keepAliveTimer: null,
   stages: {},
   view: emptyView(),
   lastProviderId: null,
@@ -565,6 +566,27 @@ function resetRunView(runId, cve) {
   setRunState("queued");
   setProgress(0);
   buildStageList();
+  startKeepAlive();
+}
+
+/* Free Render instances spin down after 15 minutes without inbound traffic. A tiny health
+   request every five minutes keeps an active analysis alive without affecting the SSE stream. */
+function startKeepAlive() {
+  stopKeepAlive();
+  state.keepAliveTimer = window.setInterval(() => {
+    if (!state.runId || TERMINAL_STATES.has(state.runState)) {
+      stopKeepAlive();
+      return;
+    }
+    fetch("/api/health", { cache: "no-store" }).catch(() => {});
+  }, 5 * 60 * 1000);
+}
+
+function stopKeepAlive() {
+  if (state.keepAliveTimer !== null) {
+    window.clearInterval(state.keepAliveTimer);
+    state.keepAliveTimer = null;
+  }
 }
 
 function setRunState(runState) {
@@ -585,6 +607,7 @@ function setRunState(runState) {
   if (TERMINAL_STATES.has(runState)) {
     dom.cancelBtn.disabled = true;
     dom.logCard.classList.add("terminal");
+    stopKeepAlive();
   }
 }
 

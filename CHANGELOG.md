@@ -3,6 +3,13 @@
 All notable changes to CVE2WAF are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use semantic versioning.
 
+## [0.1.2] — 2026-12-06
+
+### Added
+
+- The browser sends a five-minute health ping while a run is active, keeping a free Render
+  instance from spinning down mid-analysis.
+
 ## [0.1.1] — 2026-12-06
 
 ### Added
