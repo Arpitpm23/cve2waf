@@ -12,7 +12,6 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/health
     autoDeployTrigger: commit
-    maxShutdownDelaySeconds: 30
     envVars:
       # Free instances have an ephemeral filesystem. Completed runs are lost on restart.
       - key: CVE2WAF_RUNS_DIR

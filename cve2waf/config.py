@@ -26,7 +26,7 @@ def _env_int(name: str, default: int) -> int:
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "CVE2WAF"
-    version: str = "0.1.2"
+    version: str = "0.1.3"
     # Relative paths resolve against the process working directory, which matches the
     # documented `./runs` layout for both a source checkout and an installed console script.
     runs_dir: Path = field(
