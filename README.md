@@ -131,15 +131,17 @@ and has an ephemeral filesystem — download run artifacts before a restart.
 
 1. Sign in to [Render](https://dashboard.render.com) and choose **New → Blueprint**.
 2. Connect the `Arpitpm23/cve2waf` repository and apply the included [`render.yaml`](render.yaml).
-3. Set the Basic auth password when prompted, then open the generated `onrender.com` URL.
+3. Open the generated `onrender.com` URL. **No login is required** — anyone with the URL can
+   run an analysis with their own provider key.
 
 The Blueprint disables private targets, server-side keys and extra concurrency by default. See
 [docs/deploy-render.md](docs/deploy-render.md) for the manual setup, free-tier limits and the
 production hardening checklist.
 
-> A public probe endpoint can be abused. Keep the Basic auth gate or put Cloudflare Access /
-> an authenticating proxy in front. Share it only with people who will test systems they are
-> authorised to test.
+> A public probe endpoint can be abused as a request relay. This demo is open by default
+> because that is how you asked to run it. If it attracts abuse, enable the optional Basic auth
+> variables or put Cloudflare Access / rate limiting in front. Users must still only test
+> systems they are authorised to test.
 
 ---
 
@@ -297,10 +299,10 @@ This test is a fast, deterministic sanity check. It is **not** a substitute for 
   attacker with control of DNS could still rebind between validation and request, so run this
   behind an egress policy if that matters to you.
 - **Optional Basic auth, no user accounts.** Set `CVE2WAF_BASIC_AUTH_USER` and
-  `CVE2WAF_BASIC_AUTH_PASSWORD` for a shared deployment. This is a single shared credential,
-  not SSO or multi-tenancy. For anything public, put Cloudflare Access or an authenticating
-  reverse proxy in front as well. `docker compose` publishes port 8000 — do not expose it
-  directly to the internet without a gate.
+  `CVE2WAF_BASIC_AUTH_PASSWORD` to gate a shared deployment. This is a single shared
+  credential, not SSO or multi-tenancy. The Render demo leaves it off, so anyone with the URL
+  can use it. If that becomes a problem, enable the gate or put Cloudflare Access in front.
+  `docker compose` publishes port 8000 — do not expose it directly without deciding this.
 - **Untrusted evidence.** GitHub, exploit pages and Nuclei templates are attacker-controlled
   input. They are summarised by an LLM and can contain prompt-injection attempts. The pipeline
   constrains the output format and self-tests the rule, but a human must review the result.
@@ -364,8 +366,8 @@ Contributions are welcome; read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 - This tool does not compare against a CRS or vendor ruleset, and intentionally contains no
   proprietary rule content.
 - Response bodies are truncated for safety and context limits; some evidence may be missed.
-- Access control is a single shared HTTP Basic auth credential; there are no user accounts,
-  audit trail or multi-tenant isolation.
+- Access control is an optional shared HTTP Basic auth credential; the Render demo is open,
+  and there are no user accounts, audit trail or multi-tenant isolation.
 
 ---
 

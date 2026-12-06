@@ -1,8 +1,8 @@
 # Deploy on Render (free demo)
 
 Render's free web-service plan can host CVE2WAF as a real Docker web app: the UI, API, SSE
-stream, evidence collection and live probe all work. It is suitable for a demo or a small
-invite-only deployment, not for production.
+stream, evidence collection and live probe all work. The included Blueprint is a **public demo**
+with no login. It is not suitable for production or for sensitive targets.
 
 ## One shared instance, not one per user
 
@@ -36,17 +36,19 @@ Render that directory is ephemeral, so download reports before the service resta
 
 1. Sign in to [Render](https://dashboard.render.com).
 2. Choose **New → Blueprint** and connect the `Arpitpm23/cve2waf` repository.
-3. Render reads [`render.yaml`](../render.yaml). Set the Basic auth password when prompted.
-4. Apply the Blueprint and wait for the Docker build.
-5. Open the `onrender.com` URL. The browser asks for the username (`cve2waf`) and the password
-   you set.
+3. Apply the Blueprint and wait for the Docker build.
+4. Open the `onrender.com` URL. No login is required; visitors use their own provider keys.
 
 The Blueprint already sets the safe defaults:
 
 - `CVE2WAF_ALLOW_PRIVATE_TARGETS=0` — no loopback, private or link-local targets.
 - `CVE2WAF_ALLOW_SERVER_KEYS=0` — every run must supply its own provider key.
 - one concurrent run and a small job/evidence budget for the 512 MB instance.
-- optional HTTP Basic auth.
+- no authentication — the demo is open to anyone with the URL.
+
+To gate the demo later, set both `CVE2WAF_BASIC_AUTH_USER` and
+`CVE2WAF_BASIC_AUTH_PASSWORD` in the Render dashboard. You can also put Cloudflare Access or
+another authenticating proxy in front.
 
 ## Manual web-service setup
 
@@ -65,12 +67,13 @@ the same variable.
 
 - Keep `CVE2WAF_ALLOW_PRIVATE_TARGETS=0`. The app still blocks cloud-metadata and link-local
   addresses unconditionally, but public deployments must not reach private networks.
-- Keep Basic auth enabled, or put Cloudflare Access / an authenticating proxy in front. Do not
-  run an unauthenticated instance that can probe arbitrary URLs.
 - Keep `CVE2WAF_ALLOW_SERVER_KEYS=0` so visitors cannot spend a shared provider key.
+- The public demo can be used as a request relay. If it attracts abuse, enable Basic auth,
+  put Cloudflare Access / rate limiting in front, or disable the live probe and keep the
+  evidence-only flow.
 - Use a scoped provider key with a hard spending limit for each run.
-- Remember that the authorisation checkbox is an attestation, not a technical control. Only
-  share the instance with people who will test systems they are allowed to test.
+- Remember that the authorisation checkbox is an attestation, not a technical control. Users
+  must only test systems they are allowed to test.
 - Do not put real customer data or long-lived credentials in run artifacts.
 
 For stricter isolation, add an allow-list of test-site domains at your proxy or fork, or disable

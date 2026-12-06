@@ -36,10 +36,12 @@ multi-tenant service. It has an optional **HTTP Basic auth gate** for a shared d
 no user accounts, roles or per-user isolation.
 
 Running it on `127.0.0.1`, behind an authenticating reverse proxy, or on a platform deployment
-with Basic auth and private targets disabled is the supported model. Publishing port 8000
-directly to the internet without any gate is not.
+with private targets disabled is supported. The included Render Blueprint is intentionally a
+**public, no-login demo**, as requested. An unauthenticated instance that can probe arbitrary
+public URLs can be abused as a request relay; enable Basic auth, Cloudflare Access or rate
+limiting if that risk is not acceptable.
 
-Basic auth is a shared credential, not a substitute for SSO. For a public instance, prefer
+Basic auth is a shared credential, not a substitute for SSO. For a restricted instance, prefer
 Cloudflare Access or an authenticating proxy in addition to the built-in gate.
 
 Relevant assets:
@@ -99,8 +101,11 @@ layer and do not allow private targets.
   credential on every route except `/api/health`.
 - If only one of the two values is set, the app fails closed (all protected routes return 401).
 - The health endpoint stays public so platform health checks work.
+- The included Render Blueprint leaves both unset, so the demo is public. Add them in the
+  Render dashboard if you want to gate it.
 - Basic auth protects the UI, API, SSE stream and artifact downloads. It does not provide
-  per-user accounts, audit logging or rate limiting; add those at the proxy for a public site.
+  per-user accounts, audit logging or rate limiting; add those at the proxy for a restricted
+  site.
 
 ### Live probe authorisation
 
@@ -137,8 +142,10 @@ trusted code without human review.
 
 ## Hardening checklist for operators
 
-- [ ] Bind to `127.0.0.1` or a private interface; never expose the container port publicly.
-- [ ] Set both Basic auth variables, or put an authenticating reverse proxy and TLS in front.
+- [ ] Bind to `127.0.0.1` or a private interface; never expose the container port publicly
+      without deciding whether the instance is open or gated.
+- [ ] For a restricted instance, set both Basic auth variables and put TLS in front; for the
+      public demo, accept the request-relay risk or add Cloudflare Access/rate limiting.
 - [ ] Set `CVE2WAF_ALLOW_PRIVATE_TARGETS=0` on internet-facing instances.
 - [ ] Keep `CVE2WAF_ALLOW_SERVER_KEYS=0` on a public instance; require per-user keys.
 - [ ] Restrict outbound egress to the model provider, GitHub, NVD, Exploit-DB and the

@@ -3,6 +3,13 @@
 All notable changes to CVE2WAF are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use semantic versioning.
 
+## [0.1.4] — 2026-12-06
+
+### Changed
+
+- The Render Blueprint is now a public demo with no login. Basic auth remains available as an
+  optional environment-variable gate, but is no longer enabled by default.
+
 ## [0.1.3] — 2026-12-06
 
 ### Fixed
